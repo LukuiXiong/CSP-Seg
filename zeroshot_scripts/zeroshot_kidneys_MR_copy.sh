@@ -4,11 +4,18 @@ set -e
 
 # Enter the path to your dataset
 DATASET=$1
-RESULT_DIR="csp_seg/${DATASET}"
 GPU_ID=$2
 
-# 默认使用 GPU0，如果未提供 GPU 参数
+# 默认使用 GPU1，如果未提供 GPU 参数
 GPU_ID=${GPU_ID:-1}
+# Keep both modes separate because the generator skips existing saliency maps.
+if [ "${CSP_SYMMETRY:-1}" = "1" ]; then
+    SYMMETRY_FLAG="--symmetry"
+    RESULT_DIR="csp_seg/${DATASET}/symmetry_on"
+else
+    SYMMETRY_FLAG=""
+    RESULT_DIR="csp_seg/${DATASET}/symmetry_off"
+fi
 
 # 指定显卡
 export CUDA_DEVICE_ORDER=PCI_BUS_ID
@@ -16,6 +23,7 @@ export CUDA_VISIBLE_DEVICES=$GPU_ID
 
 echo ">>> Using GPU: $GPU_ID"
 echo ">>> Dataset: $DATASET"
+echo ">>> Result directory: $RESULT_DIR"
 
 python saliency_maps/generate_saliency_maps_1.py \
 --input-path ${DATASET}/test_images \
@@ -33,7 +41,7 @@ python saliency_maps/generate_saliency_maps_1.py \
 --seed 12 \
 --cf-json saliency_maps/text_prompts/counterfactual_pool.json \
 --cf-key kidney_abnormal_neg \
---lambda-sched auto
+--lambda-sched auto ${SYMMETRY_FLAG}
 
 python postprocessing/postprocess_saliency_maps.py \
 --input-path ${DATASET}/test_images \
@@ -45,7 +53,7 @@ python postprocessing/postprocess_saliency_maps.py \
 
 python segment-anything/prompt_sam.py \
 --input ${DATASET}/test_images \
---mask-input "coarse_outputs/${RESULT_DIR}/test_masks" \
+--mask-input "coarse_outputs/${RESULT_DIR}/test_masks/" \
 --output "sam_outputs/${RESULT_DIR}/test_masks" \
 --model-type vit_h \
 --checkpoint segment-anything/sam_checkpoints/sam_vit_h_4b8939.pth \

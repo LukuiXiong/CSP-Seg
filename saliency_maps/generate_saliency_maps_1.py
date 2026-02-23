@@ -231,6 +231,16 @@ def purify_saliency(H_pos, H_negs, s_negs, s_pos):
     return np.maximum(0.0, H_pos - lam * H_neg)
 
 
+def symmetrize_residual(M):
+    M = np.asarray(M, dtype=np.float32)
+    peak = float(M.max()) if M.size else 0.0
+    if M.ndim != 2 or M.shape[1] < 2 or not np.isfinite(peak) or peak <= 0.0:
+        return M
+    symmetric = 0.5 * (M + np.flip(M, axis=1))
+    symmetric *= peak / max(float(symmetric.max()), 1e-12)
+    return symmetric.astype(np.float32)
+
+
 # Main function to load the model, handle input/output, and generate saliency maps
 def main(args):
 
@@ -287,6 +297,8 @@ def main(args):
         enc = tokenizer(cf_list, return_tensors="pt", padding=True, truncation=True).to(args.device)
         with torch.no_grad():
             z_neg = model.get_text_features(**enc)
+    if args.symmetry and not cf_list:
+        raise ValueError("--symmetry requires non-empty counterfactuals from --cf-json and --cf-key")
 
     # Iterate through the input images and generate saliency maps
     for image_id in tqdm(sorted(os.listdir(args.input_path))):
@@ -344,6 +356,8 @@ def main(args):
                     s_pos = F.cosine_similarity(z_img, z_pos, dim=1).item()
 
             M = purify_saliency(H_pos, H_negs, s_negs, s_pos)
+            if args.symmetry:
+                M = symmetrize_residual(M)
         img = np.array(image)
         # （可选）与原图同尺寸后再存
         M = cv2.resize(M, (img.shape[1], img.shape[0]), interpolation=cv2.INTER_NEAREST)
@@ -384,6 +398,7 @@ if __name__ == '__main__':
     parser.add_argument('--cf-json', type=str, default=None, help='counterfactual pool json')
     parser.add_argument('--cf-key', type=str, default=None, help='which key to use in cf json')
     parser.add_argument('--lambda-sched', type=str, default='const', choices=['const','auto'])
+    parser.add_argument('--symmetry', action='store_true', help='mirror-average the post-CSP residual')
 
     args = parser.parse_args()
 

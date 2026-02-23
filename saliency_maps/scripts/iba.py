@@ -120,10 +120,12 @@ class InformationBottleneck(nn.Module):
     def forward(self, x, **kwargs):
         lamb = self.sigmoid(self.alpha)
         lamb = lamb.expand(x.shape[0], x.shape[1], -1)
-        masked_mu = x * lamb
+        x_norm = (x - self.mean) / self.std
+        masked_mu = x_norm * lamb
         masked_var = (1-lamb)**2
         self.buffer_capacity = self._calc_capacity(masked_mu, masked_var)
-        t = self._sample_t(masked_mu, masked_var)
+        t_norm = self._sample_t(masked_mu, masked_var)
+        t = t_norm * self.std + self.mean
         return (t,)
 
 
@@ -186,6 +188,9 @@ class IBAInterpreter:
                 loss_c, loss_f, loss_t = self.calc_loss(outputs=out[0], labels=out[1])
                 loss_t.backward()
                 optimizer.step(closure=None)
+            with torch.no_grad():
+                out = self.model.get_text_features(batch[0]), self.model.get_image_features(batch[1])
+                loss_c, loss_f, loss_t = self.calc_loss(outputs=out[0], labels=out[1])
 
         else:
 
@@ -207,6 +212,12 @@ class IBAInterpreter:
                 loss_c, loss_f, loss_t = self.calc_loss(outputs=text_outputs.expand(self.batch_size,-1), labels=image_output)
                 loss_t.backward()
                 optimizer.step(closure=None)
+            with torch.no_grad():
+                image_output = self.model.get_image_features(image_t)
+                text_outputs = self.model.get_text_features(text_t)
+                text_outputs = text_outputs.mean(dim=0).unsqueeze(0)
+                text_outputs = text_outputs / text_outputs.norm(dim=-1, keepdim=True)
+                loss_c, loss_f, loss_t = self.calc_loss(outputs=text_outputs.expand(self.batch_size,-1), labels=image_output)
 
         return loss_c, loss_f, loss_t 
 
@@ -216,4 +227,3 @@ class IBAInterpreter:
         fitting_term = self.fitting_estimator(outputs, labels).mean()
         total =  self.beta * compression_term - fitting_term
         return compression_term, fitting_term, total
-
