@@ -297,8 +297,8 @@ def main(args):
         enc = tokenizer(cf_list, return_tensors="pt", padding=True, truncation=True).to(args.device)
         with torch.no_grad():
             z_neg = model.get_text_features(**enc)
-    if args.symmetry and not cf_list:
-        raise ValueError("--symmetry requires non-empty counterfactuals from --cf-json and --cf-key")
+    if args.symmetry_on and not cf_list:
+        raise ValueError("--symmetry_on requires non-empty counterfactuals from --cf-json and --cf-key")
 
     # Iterate through the input images and generate saliency maps
     for image_id in tqdm(sorted(os.listdir(args.input_path))):
@@ -356,7 +356,7 @@ def main(args):
                     s_pos = F.cosine_similarity(z_img, z_pos, dim=1).item()
 
             M = purify_saliency(H_pos, H_negs, s_negs, s_pos)
-            if args.symmetry:
+            if args.symmetry_on:
                 M = symmetrize_residual(M)
         img = np.array(image)
         # （可选）与原图同尺寸后再存
@@ -398,7 +398,7 @@ if __name__ == '__main__':
     parser.add_argument('--cf-json', type=str, default=None, help='counterfactual pool json')
     parser.add_argument('--cf-key', type=str, default=None, help='which key to use in cf json')
     parser.add_argument('--lambda-sched', type=str, default='const', choices=['const','auto'])
-    parser.add_argument('--symmetry', action='store_true', help='mirror-average the post-CSP residual')
+    parser.add_argument('--symmetry_on', action='store_true', help='mirror-average the post-CSP residual')
 
     args = parser.parse_args()
 

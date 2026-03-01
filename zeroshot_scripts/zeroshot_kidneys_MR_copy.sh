@@ -8,14 +8,6 @@ GPU_ID=$2
 
 # 默认使用 GPU1，如果未提供 GPU 参数
 GPU_ID=${GPU_ID:-1}
-# Keep both modes separate because the generator skips existing saliency maps.
-if [ "${CSP_SYMMETRY:-1}" = "1" ]; then
-    SYMMETRY_FLAG="--symmetry"
-    RESULT_DIR="csp_seg/${DATASET}/symmetry_on"
-else
-    SYMMETRY_FLAG=""
-    RESULT_DIR="csp_seg/${DATASET}/symmetry_off"
-fi
 
 # 指定显卡
 export CUDA_DEVICE_ORDER=PCI_BUS_ID
@@ -23,14 +15,26 @@ export CUDA_VISIBLE_DEVICES=$GPU_ID
 
 echo ">>> Using GPU: $GPU_ID"
 echo ">>> Dataset: $DATASET"
-echo ">>> Result directory: $RESULT_DIR"
 
-python saliency_maps/generate_saliency_maps_1.py \
+generate_saliency_maps() {
+    # Use the same flag for the generator and all downstream output paths.
+    RESULT_DIR="csp_seg/${DATASET}/symmetry_off"
+    for arg in "$@"; do
+        if [ "$arg" = "--symmetry_on" ]; then
+            RESULT_DIR="csp_seg/${DATASET}/symmetry_on"
+            break
+        fi
+    done
+    echo ">>> Result directory: $RESULT_DIR"
+    python saliency_maps/generate_saliency_maps_1.py "$@" \
+        --output-path "saliency_map_outputs/${RESULT_DIR}/test_masks" \
+        --neg_output-path "saliency_map_outputs/${RESULT_DIR}/neg_masks" \
+        --overlay_output-path "saliency_map_outputs/${RESULT_DIR}/overlay_masks"
+}
+
+generate_saliency_maps \
 --input-path ${DATASET}/test_images \
 --gt-path ${DATASET}/test_masks \
---output-path "saliency_map_outputs/${RESULT_DIR}/test_masks" \
---neg_output-path "saliency_map_outputs/${RESULT_DIR}/neg_masks" \
---overlay_output-path "saliency_map_outputs/${RESULT_DIR}/overlay_masks" \
 --model-name BiomedCLIP \
 --finetuned \
 --json-path saliency_maps/text_prompts/kidneys_testing.json \
@@ -41,7 +45,8 @@ python saliency_maps/generate_saliency_maps_1.py \
 --seed 12 \
 --cf-json saliency_maps/text_prompts/counterfactual_pool.json \
 --cf-key kidney_abnormal_neg \
---lambda-sched auto ${SYMMETRY_FLAG}
+--lambda-sched auto \
+--symmetry_on
 
 python postprocessing/postprocess_saliency_maps.py \
 --input-path ${DATASET}/test_images \
