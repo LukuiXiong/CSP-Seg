@@ -1,0 +1,26 @@
+name: csp_seg
+channels:
+  - pytorch
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.10
+  - pip
+  - numpy=1.23.5
+  - libgcc-ng=12
+  - libstdcxx-ng=12
+  - cudatoolkit=11.8
+  - pytorch=2.1.2
+  - torchvision=0.16.2
+  - torchaudio=2.1.2
+  - pydensecrf
+  - simpleitk
+  - openai-clip
+  - matplotlib=3.7.0
+  - tqdm=4.64.1
+  - ttach=0.0.3
+  - pip:
+      - transformers
+      - open_clip_torch==2.23.0
+      - opencv-python
+      - grad-cam==1.4.6

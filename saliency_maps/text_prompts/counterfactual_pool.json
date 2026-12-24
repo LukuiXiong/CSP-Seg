@@ -1,0 +1,32 @@
+{
+"brain_tumor": [
+  "ventricular boundary", "healthy brain tissue", "normal white matter",
+  "cerebrospinal fluid without lesion", "no brain tumor", "no enhancing mass"
+],
+  "breast_ultrasound_tumor_neg": [
+    "no breast tumor",
+    "no breast mass present",
+    "no focal hypoechoic area",
+    "homogeneous background tissue",
+    "normal breast parenchyma",
+    "normal fibroglandular tissue",
+    "normal Cooper's ligaments",
+    "normal subcutaneous fat",
+    "no focal lesion",
+    "no suspicious shadowing",
+    "no architectural distortion",
+    "no posterior acoustic features"
+  ],
+
+  "A_kidney_abnormal_neg": [
+  "A medical MRI showing no visible kidneys in the abdominal region.",
+  "An abdominal MRI slice showing the vertebral body positioned along the central midline with surrounding paraspinal muscles.",
+  "An abdominal MRI centered on the spinal column at the midline, flanked by symmetrical paraspinal muscle groups.",
+   "liver parenchyma and hepatic hilum"
+],
+  "kidney_abnormal_neg": [
+  "A medical MRI showing no visible kidneys in the abdominal region.",
+  "An abdominal MRI slice showing the vertebral body positioned along the central midline with surrounding paraspinal muscles.",
+  "An abdominal MRI centered on the spinal column at the midline, flanked by symmetrical paraspinal muscle groups."
+]
+}
